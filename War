@@ -1,0 +1,181 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <locale.h>
+
+// ======= PROTOTIPAÇÃO DAS FUNÇÕES =======
+typedef struct {
+    char nome[50];
+    char cor[20];
+    int tropas;
+} Territorio;
+
+typedef struct {
+    char cor[20];
+    int missao;
+} Jogador;
+
+// Protótipos
+Territorio* criarMapa(int qtd);
+void cadastrarTerritorios(Territorio *mapa, int qtd);
+void exibirMapa(Territorio *mapa, int qtd);
+int sortearMissao();
+int verificarMissao(Jogador j, Territorio *mapa, int qtd);
+void atacar(Territorio *mapa, int qtd, Jogador j);
+// ========================================
+
+
+int main() {
+    setlocale(LC_ALL, "pt_BR.UTF-8");
+    srand(time(NULL));
+
+    int qtd;
+    printf("Quantos territórios deseja criar? ");
+    scanf("%d", &qtd);
+
+    Territorio *mapa = criarMapa(qtd);
+    cadastrarTerritorios(mapa, qtd);
+
+    Jogador j1, j2;
+
+    printf("\nCor do Jogador 1: ");
+    scanf(" %s", j1.cor);
+
+    printf("Cor do Jogador 2: ");
+    scanf(" %s", j2.cor);
+
+    j1.missao = sortearMissao();
+    j2.missao = sortearMissao();
+
+    printf("\nMissão J1: %d | Missão J2: %d\n", j1.missao, j2.missao);
+
+    int turno = 1;
+    while (1) {
+        printf("\n=== TURNO %d ===\n", turno);
+
+        if (turno % 2 == 1) {
+            printf("Jogador 1 jogando...\n");
+            atacar(mapa, qtd, j1);
+
+            if (verificarMissao(j1, mapa, qtd)) {
+                printf("\nJogador 1 venceu!\n");
+                break;
+            }
+        } else {
+            printf("Jogador 2 jogando...\n");
+            atacar(mapa, qtd, j2);
+
+            if (verificarMissao(j2, mapa, qtd)) {
+                printf("\nJogador 2 venceu!\n");
+                break;
+            }
+        }
+
+        turno++;
+    }
+
+    free(mapa);
+    return 0;
+}
+
+
+// ======= IMPLEMENTAÇÃO DAS FUNÇÕES =======
+
+// Cria vetor dinâmico de territórios
+Territorio* criarMapa(int qtd) {
+    return (Territorio*) malloc(qtd * sizeof(Territorio));
+}
+
+// Cadastra territórios
+void cadastrarTerritorios(Territorio *mapa, int qtd) {
+    for (int i = 0; i < qtd; i++) {
+        printf("\nNome do território %d: ", i + 1);
+        scanf(" %[^\n]", mapa[i].nome);
+
+        printf("Cor inicial do exército: ");
+        scanf(" %s", mapa[i].cor);
+
+        printf("Tropas: ");
+        scanf("%d", &mapa[i].tropas);
+    }
+}
+
+// Mostra o mapa
+void exibirMapa(Territorio *mapa, int qtd) {
+    printf("\n=== MAPA ATUAL ===\n");
+    for (int i = 0; i < qtd; i++) {
+        printf("%d) %s | Cor: %s | Tropas: %d\n", 
+            i + 1, mapa[i].nome, mapa[i].cor, mapa[i].tropas);
+    }
+}
+
+// Sorteia missão simples
+int sortearMissao() {
+    return (rand() % 2) + 1; // 1 ou 2
+}
+
+// Verifica missões básicas
+int verificarMissao(Jogador j, Territorio *mapa, int qtd) {
+    int count = 0;
+    int totalTropas = 0;
+    int tropasJogador = 0;
+
+    for (int i = 0; i < qtd; i++) {
+        totalTropas += mapa[i].tropas;
+        if (strcmp(j.cor, mapa[i].cor) == 0) {
+            count++;
+            tropasJogador += mapa[i].tropas;
+        }
+    }
+
+    switch(j.missao) {
+        case 1:
+            return count >= 3;
+        case 2:
+            return tropasJogador >= totalTropas / 2;
+        default:
+            return 0;
+    }
+}
+
+// Resolve ataque
+void atacar(Territorio *mapa, int qtd, Jogador j) {
+    int orig, alvo;
+    int dadoAtk, dadoDef;
+
+    exibirMapa(mapa, qtd);
+
+    printf("\nEscolha seu território de ataque (num): ");
+    scanf("%d", &orig);
+    orig--;
+
+    if (orig < 0 || orig >= qtd || strcmp(mapa[orig].cor, j.cor) != 0) {
+        printf("Território inválido.\n");
+        return;
+    }
+
+    printf("Escolha o território inimigo (num): ");
+    scanf("%d", &alvo);
+    alvo--;
+
+    if (alvo < 0 || alvo >= qtd || strcmp(mapa[alvo].cor, j.cor) == 0) {
+        printf("Ataque inválido.\n");
+        return;
+    }
+
+    dadoAtk = (rand() % 6) + 1;
+    dadoDef = (rand() % 6) + 1;
+
+    printf("\nAtaque: %d | Defesa: %d\n", dadoAtk, dadoDef);
+
+    if (dadoAtk > dadoDef) {
+        printf("Você conquistou o território!\n");
+        strcpy(mapa[alvo].cor, j.cor);
+        mapa[alvo].tropas = mapa[orig].tropas / 2;
+        mapa[orig].tropas -= mapa[alvo].tropas;
+    } else {
+        printf("Ataque falhou, você perdeu 1 tropa.\n");
+        mapa[orig].tropas--;
+    }
+}
